@@ -44,7 +44,7 @@ fun SearchResultItemView(state: Video, onClick: () -> Unit) {
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            state.posterPath?.let {
+            if (state.posterPath.isNotEmpty()) {
                 AsyncImage(
                     model = state.posterPath,
                     contentDescription = state.title,
@@ -54,7 +54,7 @@ fun SearchResultItemView(state: Video, onClick: () -> Unit) {
                         .aspectRatio(MEDIA_COVER_ASPECT_RATIO)
                         .clip(shape = RoundedCornerShape(8.dp))
                 )
-            } ?: run {
+            } else {
                 Icon(
                     imageVector = Icons.Outlined.Movie,
                     contentDescription = null,
