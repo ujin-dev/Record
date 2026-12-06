@@ -12,6 +12,7 @@ class FakeVideoRepository : VideoRepository {
     var delayMillis: Long = 0
 
     val searchQueries = mutableListOf<String>()
+    val detailCalls = mutableListOf<Pair<ReviewType, Int>>()
 
     override suspend fun searchVideo(query: String): List<Video> {
         simulateNetwork()
@@ -24,6 +25,7 @@ class FakeVideoRepository : VideoRepository {
     override suspend fun getDetailTvSeries(id: Int): Video = findDetail(id, ReviewType.TV_SERIES)
 
     private suspend fun findDetail(id: Int, type: ReviewType): Video {
+        detailCalls += type to id
         simulateNetwork()
         return videos.firstOrNull { it.id == id && it.type == type }
             ?: throw NoSuchElementException("$type $id not found")
