@@ -38,18 +38,7 @@ fun CalendarGrid(
     onAction: (CalendarUiAction) -> Unit,
 ) = trace("CalendarGrid") {
     val monthDate = remember(month) {
-        val firstDay = month.firstDay()
-        val startOffset = firstDay.dayOfWeek.isoDayNumber % 7
-        val weekCount = ceil((startOffset + month.numberOfDays) / 7f).toInt()
-        val totalCellCount = weekCount * 7
-        val startDate = firstDay - DatePeriod(days = startOffset)
-
-        val dates: List<LocalDate?> = (0 until totalCellCount).map { index ->
-            val date = startDate + DatePeriod(days = index)
-            if (date.toYearMonth() == month) date else null
-        }
-
-        CalendarMonthData(dates.chunked(7))
+        CalendarMonthData(buildMonthWeeks(month))
     }
 
     Column(
@@ -86,4 +75,19 @@ fun CalendarGrid(
             }
         }
     }
+}
+
+internal fun buildMonthWeeks(month: YearMonth): List<List<LocalDate?>> {
+    val firstDay = month.firstDay()
+    val startOffset = firstDay.dayOfWeek.isoDayNumber % 7
+    val weekCount = ceil((startOffset + month.numberOfDays) / 7f).toInt()
+    val totalCellCount = weekCount * 7
+    val startDate = firstDay - DatePeriod(days = startOffset)
+
+    val dates: List<LocalDate?> = (0 until totalCellCount).map { index ->
+        val date = startDate + DatePeriod(days = index)
+        if (date.toYearMonth() == month) date else null
+    }
+
+    return dates.chunked(7)
 }

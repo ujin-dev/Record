@@ -23,11 +23,7 @@ fun RatingBar(
     modifier: Modifier = Modifier,
 ) {
     fun updateRating(x: Float, width: Int) {
-        val starWidth = width / 5f
-        val index = (x / starWidth).toInt().coerceIn(0, 4)
-        // 0f ~ 1f
-        val fraction = (x - index * starWidth) / starWidth
-        onRatingChange(index + if (fraction < 0.5f) 0.5f else 1f)
+        onRatingChange(calculateRating(x, width))
     }
 
     Row(
@@ -57,4 +53,12 @@ fun RatingBar(
             )
         }
     }
+}
+
+internal fun calculateRating(x: Float, width: Int): Float {
+    val starWidth = width / 5f
+    val index = (x / starWidth).toInt().coerceIn(0, 4)
+    // 0f ~ 1f
+    val fraction = (x - index * starWidth) / starWidth
+    return index + if (fraction < 0.5f) 0.5f else 1f
 }

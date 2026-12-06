@@ -19,11 +19,20 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
-private const val RANGE = 1_200 // 100 year
-private const val BASE_PAGE = RANGE / 2 // for infinite swipe
+internal const val RANGE = 1_200 // 100 year
+internal const val BASE_PAGE = RANGE / 2 // for infinite swipe
 
-private fun betweenMonth(start: YearMonth, end: YearMonth) =
+internal fun betweenMonth(start: YearMonth, end: YearMonth) =
     (end.year - start.year) * 12 + (end.month.number - start.month.number)
+
+internal fun monthToPage(anchor: YearMonth, month: YearMonth): Int =
+    BASE_PAGE + betweenMonth(anchor, month)
+
+internal fun pageToMonth(anchor: YearMonth, page: Int): YearMonth =
+    anchor.plus(page - BASE_PAGE, DateTimeUnit.MONTH)
+
+internal fun LocalDate.dayIn(month: YearMonth): Int? =
+    takeIf { it.year == month.year && it.month == month.month }?.day
 
 @Composable
 fun CalendarPager(
@@ -40,7 +49,7 @@ fun CalendarPager(
     )
 
     LaunchedEffect(state.displayedYearMonth) {
-        val targetPage = BASE_PAGE + betweenMonth(anchorYearMonth, state.displayedYearMonth)
+        val targetPage = monthToPage(anchorYearMonth, state.displayedYearMonth)
         if (pagerState.currentPage != targetPage) {
             pagerState.scrollToPage(targetPage)
         }
@@ -49,7 +58,7 @@ fun CalendarPager(
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }
             .map { page ->
-                anchorYearMonth.plus(page - BASE_PAGE, DateTimeUnit.MONTH)
+                pageToMonth(anchorYearMonth, page)
             }.collect { targetMonth ->
                 if (targetMonth != currentState.displayedYearMonth) {
                     onAction(CalendarUiAction.MonthChanged(targetMonth))
@@ -63,14 +72,12 @@ fun CalendarPager(
         beyondViewportPageCount = 0,
         verticalAlignment = Alignment.Top,
     ) { page ->
-        val month = anchorYearMonth.plus(page - BASE_PAGE, DateTimeUnit.MONTH)
+        val month = pageToMonth(anchorYearMonth, page)
 
         CalendarGrid(
             month = month,
             state = if (state.displayedYearMonth == month) state.cellStatesByDate else null,
-            selectedDay = selectedDate
-                .takeIf { it.year == month.year && it.month == month.month }
-                ?.day,
+            selectedDay = selectedDate.dayIn(month),
             onAction = onAction,
         )
     }
