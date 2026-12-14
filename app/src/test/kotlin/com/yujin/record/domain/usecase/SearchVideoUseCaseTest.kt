@@ -5,6 +5,7 @@ import com.yujin.record.domain.model.ReviewType
 import com.yujin.record.domain.model.Video
 import com.yujin.record.fake.FakeVideoRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -64,6 +65,7 @@ class SearchVideoUseCaseTest {
         assertThat(result.exceptionOrNull()).isInstanceOf(CancellationException::class.java)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `runTest는 delay를 실제로 기다리지 않고 가상 시간만 흘려보낸다`() = runTest {
         repository.delayMillis = 10_000
