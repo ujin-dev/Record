@@ -10,7 +10,7 @@ data class MediaDto(
     val name: String? = null,
     val title: String? = null,
     @SerialName("poster_path")
-    val posterPath: String?,
+    val posterPath: String? = null,
     @SerialName("media_type")
     val mediaType: TmdbMediaType? = null,
     @SerialName("release_date")
