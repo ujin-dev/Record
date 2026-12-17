@@ -64,6 +64,7 @@
 
     <string name="title_settings">설정</string>
     <string name="settings_section_backup">백업</string>
+    <string name="settings_backup_notice">내보내기나 가져오기 중에 앱을 종료하면 작업이 실패할 수 있습니다</string>
     <string name="settings_export_title">데이터 내보내기</string>
     <string name="settings_export_desc">리뷰와 사진을 ZIP 파일로 저장합니다</string>
     <string name="settings_import_title">데이터 가져오기</string>
