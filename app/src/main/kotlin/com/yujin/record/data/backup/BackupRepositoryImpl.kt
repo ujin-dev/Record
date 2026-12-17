@@ -2,6 +2,8 @@ package com.yujin.record.data.backup
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.room.withTransaction
 import com.yujin.record.data.database.AppDatabase
@@ -40,8 +42,15 @@ class BackupRepositoryImpl @Inject constructor(
 
     override val backupState: StateFlow<BackupState> = backupLock.state
 
-    override suspend fun exportTo(destinationUri: String): Unit =
-        backupLock.runBackup(BackupState.Exporting) { writeBackup(destinationUri) }
+    override suspend fun exportTo(destinationUri: String) {
+        try {
+            backupLock.runBackup(BackupState.Exporting) { writeBackup(destinationUri) }
+        } catch (e: Throwable) {
+            // 저장 위치를 고를 때 SAF가 파일을 먼저 만들어 두므로, 실패·취소되면 빈(또는 덜 쓴) 파일이 남는다.
+            deleteDocumentQuietly(destinationUri.toUri())
+            throw e
+        }
+    }
 
     override suspend fun importFrom(sourceUri: String): Unit =
         backupLock.runBackup(BackupState.Importing) { restoreBackup(sourceUri) }
@@ -149,6 +158,21 @@ class BackupRepositoryImpl @Inject constructor(
         (staged - referenced).forEach { File(stagingDir, it).delete() }
     }
 
+    private fun deleteDocumentQuietly(uri: Uri) {
+        try {
+            if (DocumentsContract.isDocumentUri(context, uri)) {
+                DocumentsContract.deleteDocument(context.contentResolver, uri)
+            }
+        } catch (e: Exception) {
+            // 삭제를 지원하지 않는 저장소도 있다. 정리 실패가 원래 오류를 가리지 않도록 기록만 한다.
+            Log.w(TAG, "Failed to delete incomplete backup file: $uri", e)
+        }
+    }
+
     private fun ImageEntity.fileExists(): Boolean =
         ImageStorage.isValidFileName(fileName) && imageStorage.imageFile(fileName).isFile
+
+    private companion object {
+        const val TAG = "BackupRepositoryImpl"
+    }
 }
