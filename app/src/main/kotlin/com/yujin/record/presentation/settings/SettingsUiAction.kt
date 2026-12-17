@@ -8,4 +8,5 @@ sealed interface SettingsUiAction {
     data object ImportConfirmed : SettingsUiAction
     data object ImportDismissed : SettingsUiAction
     data class ImportSourceSelected(val uri: String) : SettingsUiAction
+    data object AboutClicked : SettingsUiAction
 }

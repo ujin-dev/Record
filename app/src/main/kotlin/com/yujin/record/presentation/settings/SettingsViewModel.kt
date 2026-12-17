@@ -72,6 +72,7 @@ class SettingsViewModel @Inject constructor(
             SettingsUiAction.ImportConfirmed -> onImportConfirm()
             SettingsUiAction.ImportDismissed -> setImportDialogVisible(false)
             is SettingsUiAction.ImportSourceSelected -> onImportSourceSelect(action.uri)
+            SettingsUiAction.AboutClicked -> emit(SettingsUiEvent.NavigateToAbout)
         }
     }
 

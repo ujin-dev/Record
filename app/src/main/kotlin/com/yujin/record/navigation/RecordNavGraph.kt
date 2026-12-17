@@ -5,6 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.yujin.record.presentation.about.AboutRoute
 import com.yujin.record.presentation.calendar.CalendarRoute
 import com.yujin.record.presentation.reviewdetail.ReviewDetailRoute
 import com.yujin.record.presentation.reviewform.ReviewFormRoute
@@ -35,6 +36,15 @@ fun RecordNavGraph(
 
         composable<RecordRoute.Settings> {
             SettingsRoute(
+                onBackClick = navController::popBackStack,
+                onNavigateToAbout = {
+                    navController.navigate(RecordRoute.About)
+                },
+            )
+        }
+
+        composable<RecordRoute.About> {
+            AboutRoute(
                 onBackClick = navController::popBackStack,
             )
         }

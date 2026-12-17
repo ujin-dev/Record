@@ -20,4 +20,7 @@ sealed interface RecordRoute {
 
     @Serializable
     data object Settings : RecordRoute
+
+    @Serializable
+    data object About : RecordRoute
 }

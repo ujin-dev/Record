@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -110,6 +113,29 @@ fun SettingsScreen(
                 enabled = !uiState.isProcessing,
                 onClick = { onAction(SettingsUiAction.ImportClicked) },
             )
+
+            HorizontalDivider(modifier = Modifier.padding(top = Dimens.cardBetweenPadding))
+
+            Text(
+                text = stringResource(R.string.settings_section_about),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(
+                    start = Dimens.screenPadding,
+                    end = Dimens.screenPadding,
+                    top = Dimens.screenPadding,
+                    bottom = Dimens.cardBetweenPadding,
+                ),
+            )
+
+            SettingsItem(
+                icon = Icons.Outlined.Info,
+                title = stringResource(R.string.settings_about_title),
+                description = stringResource(R.string.settings_about_desc),
+                enabled = true,
+                onClick = { onAction(SettingsUiAction.AboutClicked) },
+                trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            )
         }
     }
 
@@ -128,11 +154,15 @@ private fun SettingsItem(
     description: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    trailingIcon: ImageVector? = null,
 ) {
     ListItem(
         headlineContent = { Text(text = title) },
         supportingContent = { Text(text = description) },
         leadingContent = { Icon(imageVector = icon, contentDescription = null) },
+        trailingContent = trailingIcon?.let {
+            { Icon(imageVector = it, contentDescription = null) }
+        },
         modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
     )
 }

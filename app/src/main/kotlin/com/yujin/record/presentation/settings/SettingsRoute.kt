@@ -23,6 +23,7 @@ private val IMPORT_MIME_TYPES = arrayOf(
 @Composable
 fun SettingsRoute(
     onBackClick: () -> Unit,
+    onNavigateToAbout: () -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -44,6 +45,7 @@ fun SettingsRoute(
                 SettingsUiEvent.NavigateToBack -> onBackClick()
                 is SettingsUiEvent.LaunchExportPicker -> exportLauncher.launch(event.defaultFileName)
                 SettingsUiEvent.LaunchImportPicker -> importLauncher.launch(IMPORT_MIME_TYPES)
+                SettingsUiEvent.NavigateToAbout -> onNavigateToAbout()
                 is SettingsUiEvent.ShowSnackbar -> snackbarHostState.showSnackbar(
                     resources.getString(event.messageRes)
                 )
