@@ -81,6 +81,7 @@ class CalendarViewModel @Inject constructor(
             is CalendarUiAction.CreateReviewClicked -> onCreateReviewClick()
             is CalendarUiAction.ReviewClicked -> onReviewClick(action.reviewId)
             is CalendarUiAction.GoToTodayClicked -> onGoToTodayClick()
+            is CalendarUiAction.SettingsClicked -> onSettingsClick()
         }
     }
 
@@ -126,6 +127,12 @@ class CalendarViewModel @Inject constructor(
     private fun onReviewClick(reviewId: Long) {
         viewModelScope.launch {
             _uiEvent.emit(CalendarUiEvent.NavigateToDetail(reviewId))
+        }
+    }
+
+    private fun onSettingsClick() {
+        viewModelScope.launch {
+            _uiEvent.emit(CalendarUiEvent.NavigateToSettings)
         }
     }
 }

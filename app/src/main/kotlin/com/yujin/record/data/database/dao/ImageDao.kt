@@ -19,6 +19,9 @@ interface ImageDao {
     @Delete
     suspend fun deleteAll(images: List<ImageEntity>): Int
 
+    @Query("DELETE FROM images")
+    suspend fun clear(): Int
+
     @Query(
         value = """
             SELECT * FROM images 

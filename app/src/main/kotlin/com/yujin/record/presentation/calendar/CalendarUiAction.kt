@@ -9,4 +9,5 @@ sealed interface CalendarUiAction {
     data class ReviewClicked(val reviewId: Long) : CalendarUiAction
     data object CreateReviewClicked : CalendarUiAction
     data object GoToTodayClicked : CalendarUiAction
+    data object SettingsClicked : CalendarUiAction
 }

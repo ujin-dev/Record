@@ -60,6 +60,25 @@
     <string name="content_desc_edit">수정하기</string>
     <string name="content_desc_delete">삭제하기</string>
     <string name="content_desc_go_to_today">오늘로 이동</string>
+    <string name="content_desc_settings">설정</string>
+
+    <string name="title_settings">설정</string>
+    <string name="settings_section_backup">백업</string>
+    <string name="settings_export_title">데이터 내보내기</string>
+    <string name="settings_export_desc">리뷰와 사진을 ZIP 파일로 저장합니다</string>
+    <string name="settings_import_title">데이터 가져오기</string>
+    <string name="settings_import_desc">백업 파일로 모든 데이터를 바꿉니다</string>
+
+    <string name="dialog_import_title">데이터를 가져올까요?</string>
+    <string name="dialog_import_message">현재 저장된 리뷰와 사진이 모두 삭제되고 백업 파일의 데이터로 바뀝니다. 이 작업은 되돌릴 수 없습니다.</string>
+    <string name="dialog_import_confirm">가져오기</string>
+    <string name="dialog_cancel">취소</string>
+
+    <string name="msg_export_success">데이터를 내보냈습니다.</string>
+    <string name="msg_export_failed">데이터 내보내기에 실패했습니다.</string>
+    <string name="msg_import_success">데이터를 가져왔습니다.</string>
+    <string name="msg_import_failed">데이터 가져오기에 실패했습니다.</string>
+    <string name="msg_import_invalid_file">올바른 백업 파일이 아닙니다.</string>
 
     <string name="bottomsheet_label_empty_review">이 달의 리뷰를 작성해 보세요.</string>
     <string name="btn_create_review_for_date">%1$s 리뷰 작성</string>

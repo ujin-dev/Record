@@ -18,8 +18,14 @@ interface ReviewDao {
     @Update
     suspend fun update(review: ReviewEntity): Unit
 
+    @Insert
+    suspend fun insertAll(reviews: List<ReviewEntity>): List<Long>
+
     @Query("DELETE FROM reviews WHERE id = :reviewId")
     suspend fun deleteById(reviewId: Long): Int
+
+    @Query("DELETE FROM reviews")
+    suspend fun clear(): Int
 
     @Transaction
     @Query("SELECT * FROM reviews")

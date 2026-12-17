@@ -24,7 +24,7 @@ class ImageStorage @Inject constructor(
     private val context: Context
 ) {
     private val imageDir: File
-        get() = File(context.filesDir, "images").apply {
+        get() = File(context.filesDir, IMAGE_DIR_NAME).apply {
             mkdirs()
         }
 
@@ -101,15 +101,45 @@ class ImageStorage @Inject constructor(
     }
 
     /**
+     * 저장된 이미지 파일을 반환한다. 백업 내보내기처럼 파일을 직접 읽어야 할 때 쓴다.
+     */
+    fun imageFile(fileName: String): File = resolveFile(fileName)
+
+    /**
+     * 백업 가져오기용 빈 임시 디렉터리를 만든다.
+     * 이미지 디렉터리와 같은 파일 시스템에 두어 [replaceImagesWith]에서 rename으로 바꿀 수 있게 한다.
+     */
+    fun createStagingDirectory(): File {
+        val stagingDir = File(context.filesDir, STAGING_DIR_NAME)
+        stagingDir.deleteRecursively()
+        check(stagingDir.mkdirs()) { "Failed to create staging directory" }
+        return stagingDir
+    }
+
+    /**
+     * 이미지 디렉터리를 [stagingDir]의 내용으로 통째로 바꾼다.
+     */
+    fun replaceImagesWith(stagingDir: File) {
+        val currentDir = File(context.filesDir, IMAGE_DIR_NAME)
+        val oldDir = File(context.filesDir, OLD_DIR_NAME)
+        oldDir.deleteRecursively()
+
+        if (currentDir.exists()) {
+            check(currentDir.renameTo(oldDir)) { "Failed to move current image directory" }
+        }
+        if (!stagingDir.renameTo(currentDir)) {
+            oldDir.renameTo(currentDir)
+            error("Failed to move staging image directory")
+        }
+        oldDir.deleteRecursively()
+    }
+
+    /**
      * 파일 이름을 이미지 디렉터리 안의 File로 바꾼다.
      * 경로 구분자나 `..`이 들어간 이름은 디렉터리를 벗어날 수 있으므로 거부한다.
      */
     private fun resolveFile(fileName: String): File {
-        require(
-            fileName.isNotBlank() &&
-                    fileName == File(fileName).name &&
-                    fileName != "." && fileName != ".."
-        ) {
+        require(isValidFileName(fileName)) {
             "Invalid image file name: $fileName"
         }
         return File(imageDir, fileName)
@@ -140,5 +170,19 @@ class ImageStorage @Inject constructor(
         } finally {
             bitmap.recycle()
         }
+    }
+
+    companion object {
+        private const val IMAGE_DIR_NAME = "images"
+        private const val STAGING_DIR_NAME = "images_import"
+        private const val OLD_DIR_NAME = "images_old"
+
+        /**
+         * 디렉터리 밖을 가리킬 수 없는, 단일 파일 이름인지 확인한다.
+         */
+        fun isValidFileName(fileName: String): Boolean =
+            fileName.isNotBlank() &&
+                    fileName == File(fileName).name &&
+                    fileName != "." && fileName != ".."
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.Button
@@ -77,6 +78,17 @@ fun CalendarScreen(
                     Icon(
                         imageVector = Icons.Outlined.Today,
                         contentDescription = stringResource(R.string.content_desc_go_to_today),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        onAction(CalendarUiAction.SettingsClicked)
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Settings,
+                        contentDescription = stringResource(R.string.content_desc_settings),
                         modifier = Modifier.size(24.dp)
                     )
                 }

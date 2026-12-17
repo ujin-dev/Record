@@ -17,4 +17,7 @@ sealed interface RecordRoute {
     data class ReviewDetail(
         val reviewId: Long
     ) : RecordRoute
+
+    @Serializable
+    data object Settings : RecordRoute
 }

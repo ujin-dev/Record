@@ -1,0 +1,143 @@
+package com.yujin.record.data.backup
+
+import android.content.Context
+import android.net.Uri
+import androidx.core.net.toUri
+import androidx.room.withTransaction
+import com.yujin.record.data.database.AppDatabase
+import com.yujin.record.data.database.dao.ImageDao
+import com.yujin.record.data.database.dao.ReviewDao
+import com.yujin.record.data.database.model.ImageEntity
+import com.yujin.record.data.storage.ImageStorage
+import com.yujin.record.domain.model.InvalidBackupException
+import com.yujin.record.domain.repository.BackupRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipException
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.time.Clock
+
+@Singleton
+class BackupRepositoryImpl @Inject constructor(
+    @param:ApplicationContext
+    private val context: Context,
+    private val database: AppDatabase,
+    private val reviewDao: ReviewDao,
+    private val imageDao: ImageDao,
+    private val imageStorage: ImageStorage,
+) : BackupRepository {
+
+    override suspend fun exportTo(destinationUri: String): Unit = withContext(Dispatchers.IO) {
+        // 디스크에 파일이 없는 이미지는 백업에서 뺀다. 가져올 때 누락 이미지로 실패하지 않도록.
+        val reviews = reviewDao.getAll().map { item ->
+            item.copy(images = item.images.filter { it.fileExists() })
+        }
+        val backup = BackupDto(
+            version = BackupFormat.CURRENT_VERSION,
+            exportedAt = Clock.System.now().toEpochMilliseconds(),
+            reviews = reviews.map { it.toBackupDto() },
+        )
+
+        val output = context.contentResolver.openOutputStream(destinationUri.toUri(), "w")
+            ?: throw IOException("Cannot open output stream: $destinationUri")
+
+        ZipOutputStream(output.buffered()).use { zip ->
+            zip.putNextEntry(ZipEntry(BackupFormat.BACKUP_JSON_ENTRY))
+            zip.write(BackupFormat.encode(backup).encodeToByteArray())
+            zip.closeEntry()
+
+            reviews.flatMap { it.images }.forEach { image ->
+                zip.putNextEntry(ZipEntry(BackupFormat.IMAGE_ENTRY_PREFIX + image.fileName))
+                imageStorage.imageFile(image.fileName).inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    override suspend fun importFrom(sourceUri: String): Unit = withContext(Dispatchers.IO) {
+        val stagingDir = imageStorage.createStagingDirectory()
+        try {
+            val backup = readBackup(sourceUri.toUri(), stagingDir)
+            prepareStagedImages(backup, stagingDir)
+
+            val reviews = backup.reviews.map { it.toEntity() }
+            val images = backup.reviews.flatMap { review ->
+                review.images.map { it.toEntity(review.id) }
+            }
+
+            // DB 커밋 후 이미지 폴더 교체까지는 중간에 취소되면 DB와 파일이 어긋나므로 끝까지 진행한다.
+            withContext(NonCancellable) {
+                database.withTransaction {
+                    imageDao.clear()
+                    reviewDao.clear()
+                    reviewDao.insertAll(reviews)
+                    imageDao.insertAll(images)
+                }
+                imageStorage.replaceImagesWith(stagingDir)
+            }
+        } finally {
+            stagingDir.deleteRecursively()
+        }
+    }
+
+    /**
+     * ZIP을 읽어 이미지는 [stagingDir]에 풀고, backup.json을 검증해 반환한다.
+     */
+    private fun readBackup(uri: Uri, stagingDir: File): BackupDto {
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Cannot open input stream: $uri")
+
+        var backupJson: String? = null
+        try {
+            ZipInputStream(input.buffered()).use { zip ->
+                generateSequence { zip.nextEntry }.forEach { entry ->
+                    when {
+                        entry.isDirectory -> Unit
+
+                        entry.name == BackupFormat.BACKUP_JSON_ENTRY ->
+                            backupJson = zip.readBytes().decodeToString()
+
+                        entry.name.startsWith(BackupFormat.IMAGE_ENTRY_PREFIX) -> {
+                            val fileName = entry.name.removePrefix(BackupFormat.IMAGE_ENTRY_PREFIX)
+                            if (!ImageStorage.isValidFileName(fileName)) {
+                                throw InvalidBackupException("Invalid zip entry: ${entry.name}")
+                            }
+                            File(stagingDir, fileName).outputStream().use { zip.copyTo(it) }
+                        }
+                    }
+                }
+            }
+        } catch (e: ZipException) {
+            throw InvalidBackupException("Corrupted zip file", e)
+        }
+
+        val json = backupJson
+            ?: throw InvalidBackupException("${BackupFormat.BACKUP_JSON_ENTRY} not found")
+        return BackupFormat.decode(json)
+    }
+
+    /**
+     * backup.json이 가리키는 이미지가 모두 있는지 확인하고, 참조되지 않는 파일은 지운다.
+     */
+    private fun prepareStagedImages(backup: BackupDto, stagingDir: File) {
+        val referenced = backup.reviews.flatMap { it.images }.map { it.fileName }.toSet()
+        val staged = stagingDir.list()?.toSet().orEmpty()
+
+        val missing = referenced - staged
+        if (missing.isNotEmpty()) {
+            throw InvalidBackupException("Missing images: $missing")
+        }
+        (staged - referenced).forEach { File(stagingDir, it).delete() }
+    }
+
+    private fun ImageEntity.fileExists(): Boolean =
+        ImageStorage.isValidFileName(fileName) && imageStorage.imageFile(fileName).isFile
+}

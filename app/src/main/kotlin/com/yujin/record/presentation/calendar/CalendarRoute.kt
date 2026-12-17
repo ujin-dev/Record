@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun CalendarRoute(
     onNavigateToCreate: (String) -> Unit,
     onNavigateToDetail: (Long) -> Unit,
+    onNavigateToSettings: () -> Unit,
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
     LaunchedEffect(Unit) {
@@ -17,6 +18,7 @@ fun CalendarRoute(
             when (event) {
                 is CalendarUiEvent.NavigateToCreate -> onNavigateToCreate(event.createdDate)
                 is CalendarUiEvent.NavigateToDetail -> onNavigateToDetail(event.reviewId)
+                CalendarUiEvent.NavigateToSettings -> onNavigateToSettings()
             }
         }
     }
