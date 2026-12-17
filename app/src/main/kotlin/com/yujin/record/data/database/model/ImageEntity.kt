@@ -25,7 +25,8 @@ data class ImageEntity(
     val id: Long = 0,
     @ColumnInfo(name = "review_id")
     val reviewId: Long,
-    val uri: String,
+    @ColumnInfo(name = "file_name")
+    val fileName: String,
     @ColumnInfo(name = "display_order")
     val displayOrder: Int
 )

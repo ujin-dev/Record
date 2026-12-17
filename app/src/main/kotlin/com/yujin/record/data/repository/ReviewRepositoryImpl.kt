@@ -1,8 +1,6 @@
 package com.yujin.record.data.repository
 
-import android.net.Uri
 import android.util.Log
-import androidx.core.net.toUri
 import androidx.room.withTransaction
 import com.yujin.record.BuildConfig
 import com.yujin.record.data.database.AppDatabase
@@ -32,16 +30,16 @@ class ReviewRepositoryImpl @Inject constructor(
 ) : ReviewRepository {
 
     override suspend fun insertReview(review: Review): Long {
-        val backupUris = mutableListOf<Uri>()
+        val backupFileNames = mutableListOf<String>()
 
         try {
             return database.withTransaction {
                 val reviewId = reviewDao.insert(review.toEntity())
 
                 val imageEntities = review.images.mapIndexed { index, item ->
-                    val backupUri = imageStorage.backupImage(item.uri)
-                        .also(backupUris::add)
-                    item.copy(uri = backupUri).toEntity(reviewId, index + 1)
+                    val fileName = imageStorage.backupImage(item.uri)
+                        .also(backupFileNames::add)
+                    item.toEntity(reviewId, index + 1, fileName)
                 }
 
                 imageDao.insertAll(imageEntities)
@@ -49,13 +47,13 @@ class ReviewRepositoryImpl @Inject constructor(
                 reviewId
             }
         } catch (e: Exception) {
-            if (backupUris.isNotEmpty()) {
+            if (backupFileNames.isNotEmpty()) {
                 try {
-                    imageStorage.deleteImages(backupUris)
+                    imageStorage.deleteImages(backupFileNames)
                 } catch (cleanupException: Exception) {
                     Log.e(
                         "ReviewRepositoryImpl",
-                        "Failed to delete images - $backupUris",
+                        "Failed to delete images - $backupFileNames",
                         cleanupException
                     )
                 }
@@ -66,7 +64,7 @@ class ReviewRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateReview(review: Review) {
-        val backupUris = mutableListOf<Uri>()
+        val backupFileNames = mutableListOf<String>()
 
         try {
             database.withTransaction {
@@ -74,45 +72,37 @@ class ReviewRepositoryImpl @Inject constructor(
 
                 val oldImages = imageDao.getByReviewId(review.id)
 
-                val deleteUris =
-                    if (oldImages.isNotEmpty()) {
-                        oldImages.map { it.uri.toUri() }.toSet() -
-                                review.images.map { it.uri }.toSet()
-                    } else {
-                        emptySet()
-                    }
-
                 val imageEntities = review.images.mapIndexed { index, item ->
-                    val backupUri =
-                        if (imageStorage.isBackupImage(item.uri)) {
-                            item.uri
-                        } else {
-                            imageStorage.backupImage(item.uri).also(backupUris::add)
-                        }
+                    val fileName = imageStorage.storedFileNameOf(item.uri)
+                        ?: imageStorage.backupImage(item.uri).also(backupFileNames::add)
 
-                    item.copy(uri = backupUri).toEntity(review.id, index + 1)
+                    item.toEntity(review.id, index + 1, fileName)
                 }
+
+                val deleteFileNames =
+                    oldImages.map { it.fileName }.toSet() -
+                            imageEntities.map { it.fileName }.toSet()
 
                 if (oldImages.isNotEmpty()) {
                     imageDao.deleteAll(oldImages)
                 }
                 imageDao.insertAll(imageEntities)
 
-                if (deleteUris.isNotEmpty()) {
-                    imageStorage.deleteImages(deleteUris.toList())
+                if (deleteFileNames.isNotEmpty()) {
+                    imageStorage.deleteImages(deleteFileNames.toList())
                 }
             }
         } catch (e: Exception) {
             if (BuildConfig.DEBUG) {
                 Log.e("ReviewRepositoryImpl", "Failed to update review", e)
             }
-            if (backupUris.isNotEmpty()) {
+            if (backupFileNames.isNotEmpty()) {
                 try {
-                    imageStorage.deleteImages(backupUris)
+                    imageStorage.deleteImages(backupFileNames)
                 } catch (cleanupException: Exception) {
                     Log.e(
                         "ReviewRepositoryImpl",
-                        "Failed to delete images - $backupUris",
+                        "Failed to delete images - $backupFileNames",
                         cleanupException
                     )
                 }
@@ -123,13 +113,14 @@ class ReviewRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getReviewById(id: Long): Review =
-        reviewDao.getById(id)?.toReview() ?: throw NoSuchElementException()
+        reviewDao.getById(id)?.toReview(imageStorage::resolveUri)
+            ?: throw NoSuchElementException()
 
     override suspend fun deleteReview(reviewId: Long) {
         database.withTransaction {
             val images = imageDao.getByReviewId(reviewId)
             if (images.isNotEmpty()) {
-                imageStorage.deleteImages(images.map { it.uri.toUri() })
+                imageStorage.deleteImages(images.map { it.fileName })
             }
             reviewDao.deleteById(reviewId)
         }
@@ -141,7 +132,7 @@ class ReviewRepositoryImpl @Inject constructor(
         val end = date.plus(period = DatePeriod(days = 1)).atStartOfDayIn(zoneId.toKotlinTimeZone())
 
         return reviewDao.observeByDateRange(start, end)
-            .map { reviews -> reviews.map { it.toReview() } }
+            .map { reviews -> reviews.map { it.toReview(imageStorage::resolveUri) } }
     }
 
     override fun observeReviewsByMonth(month: YearMonth): Flow<List<Review>> {
@@ -151,6 +142,6 @@ class ReviewRepositoryImpl @Inject constructor(
             .atStartOfDayIn(zoneId.toKotlinTimeZone())
 
         return reviewDao.observeByDateRange(start, end)
-            .map { reviews -> reviews.map { it.toReview() } }
+            .map { reviews -> reviews.map { it.toReview(imageStorage::resolveUri) } }
     }
 }

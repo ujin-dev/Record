@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "b936848455600fcb17321b54b124dff1",
+    "identityHash": "5b5406256f6d9ee5da530e571166d5f5",
     "entities": [
       {
         "tableName": "reviews",
@@ -77,7 +77,7 @@
       },
       {
         "tableName": "images",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `review_id` INTEGER NOT NULL, `uri` TEXT NOT NULL, `display_order` INTEGER NOT NULL, FOREIGN KEY(`review_id`) REFERENCES `reviews`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `review_id` INTEGER NOT NULL, `file_name` TEXT NOT NULL, `display_order` INTEGER NOT NULL, FOREIGN KEY(`review_id`) REFERENCES `reviews`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -92,8 +92,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "uri",
-            "columnName": "uri",
+            "fieldPath": "fileName",
+            "columnName": "file_name",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -138,7 +138,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b936848455600fcb17321b54b124dff1')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5b5406256f6d9ee5da530e571166d5f5')"
     ]
   }
 }
