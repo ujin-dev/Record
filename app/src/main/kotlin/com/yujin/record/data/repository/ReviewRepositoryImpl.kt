@@ -3,6 +3,7 @@ package com.yujin.record.data.repository
 import android.util.Log
 import androidx.room.withTransaction
 import com.yujin.record.BuildConfig
+import com.yujin.record.data.backup.BackupLock
 import com.yujin.record.data.database.AppDatabase
 import com.yujin.record.data.database.dao.ImageDao
 import com.yujin.record.data.database.dao.ReviewDao
@@ -27,9 +28,20 @@ class ReviewRepositoryImpl @Inject constructor(
     private val reviewDao: ReviewDao,
     private val imageDao: ImageDao,
     private val imageStorage: ImageStorage,
+    private val backupLock: BackupLock,
 ) : ReviewRepository {
 
-    override suspend fun insertReview(review: Review): Long {
+    // 리뷰 쓰기는 이미지 폴더를 바꾸므로 백업 작업 중에는 BackupLock이 거절한다.
+    override suspend fun insertReview(review: Review): Long =
+        backupLock.runReviewWrite { insert(review) }
+
+    override suspend fun updateReview(review: Review): Unit =
+        backupLock.runReviewWrite { update(review) }
+
+    override suspend fun deleteReview(reviewId: Long): Unit =
+        backupLock.runReviewWrite { delete(reviewId) }
+
+    private suspend fun insert(review: Review): Long {
         val backupFileNames = mutableListOf<String>()
 
         try {
@@ -63,7 +75,7 @@ class ReviewRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun updateReview(review: Review) {
+    private suspend fun update(review: Review) {
         val backupFileNames = mutableListOf<String>()
 
         try {
@@ -116,7 +128,7 @@ class ReviewRepositoryImpl @Inject constructor(
         reviewDao.getById(id)?.toReview(imageStorage::resolveUri)
             ?: throw NoSuchElementException()
 
-    override suspend fun deleteReview(reviewId: Long) {
+    private suspend fun delete(reviewId: Long) {
         database.withTransaction {
             val images = imageDao.getByReviewId(reviewId)
             if (images.isNotEmpty()) {

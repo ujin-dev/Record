@@ -2,15 +2,21 @@ package com.yujin.record.presentation.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.annotation.StringRes
 import com.yujin.record.R
+import com.yujin.record.domain.model.BackupState
+import com.yujin.record.domain.usecase.BackupCoordinator
 import com.yujin.record.domain.usecase.BackupResult
-import com.yujin.record.domain.usecase.ExportBackupUseCase
-import com.yujin.record.domain.usecase.ImportBackupUseCase
+import com.yujin.record.domain.usecase.BackupTask
+import com.yujin.record.domain.usecase.BackupTaskResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
@@ -24,15 +30,38 @@ import kotlin.time.Clock
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val exportBackup: ExportBackupUseCase,
-    private val importBackup: ImportBackupUseCase,
+    private val backupCoordinator: BackupCoordinator,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SettingsUiState())
-    val uiState = _uiState.asStateFlow()
+    private val showImportConfirmDialog = MutableStateFlow(false)
+
+    // 작업은 BackupCoordinator가 앱 단위로 실행하므로, 화면을 다시 열어도 진행 상태가 그대로 보인다.
+    val uiState: StateFlow<SettingsUiState> = combine(
+        backupCoordinator.state,
+        showImportConfirmDialog,
+    ) { backupState, showDialog ->
+        SettingsUiState(
+            isProcessing = backupState != BackupState.Idle,
+            showImportConfirmDialog = showDialog,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = SettingsUiState(
+            isProcessing = backupCoordinator.state.value != BackupState.Idle,
+        ),
+    )
 
     private val _uiEvent = MutableSharedFlow<SettingsUiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            backupCoordinator.results.collect { result ->
+                _uiEvent.emit(SettingsUiEvent.ShowSnackbar(result.toMessageRes()))
+            }
+        }
+    }
 
     fun onAction(action: SettingsUiAction) {
         when (action) {
@@ -46,21 +75,20 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private val isProcessing: Boolean
+        get() = backupCoordinator.state.value != BackupState.Idle
+
     private fun onExportClick() {
-        if (_uiState.value.isProcessing) return
+        if (isProcessing) return
         emit(SettingsUiEvent.LaunchExportPicker(defaultBackupFileName()))
     }
 
     private fun onExportDestinationSelect(uri: String) {
-        runBackupTask(
-            task = { exportBackup(uri) },
-            successMessage = R.string.msg_export_success,
-            failureMessage = R.string.msg_export_failed,
-        )
+        backupCoordinator.startExport(uri)
     }
 
     private fun onImportClick() {
-        if (_uiState.value.isProcessing) return
+        if (isProcessing) return
         setImportDialogVisible(true)
     }
 
@@ -70,34 +98,11 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun onImportSourceSelect(uri: String) {
-        runBackupTask(
-            task = { importBackup(uri) },
-            successMessage = R.string.msg_import_success,
-            failureMessage = R.string.msg_import_failed,
-        )
-    }
-
-    private fun runBackupTask(
-        task: suspend () -> BackupResult,
-        successMessage: Int,
-        failureMessage: Int,
-    ) {
-        if (_uiState.value.isProcessing) return
-        _uiState.update { it.copy(isProcessing = true) }
-
-        viewModelScope.launch {
-            val messageRes = when (task()) {
-                BackupResult.Success -> successMessage
-                BackupResult.InvalidFile -> R.string.msg_import_invalid_file
-                BackupResult.Failed -> failureMessage
-            }
-            _uiState.update { it.copy(isProcessing = false) }
-            _uiEvent.emit(SettingsUiEvent.ShowSnackbar(messageRes))
-        }
+        backupCoordinator.startImport(uri)
     }
 
     private fun setImportDialogVisible(visible: Boolean) {
-        _uiState.update { it.copy(showImportConfirmDialog = visible) }
+        showImportConfirmDialog.update { visible }
     }
 
     private fun emit(event: SettingsUiEvent) {
@@ -110,5 +115,21 @@ class SettingsViewModel @Inject constructor(
             .toLocalDateTime(TimeZone.currentSystemDefault())
             .format(LocalDateTime.Format { byUnicodePattern("yyMMddHHmm") })
         return "record_backup_$timestamp.zip"
+    }
+
+    @StringRes
+    private fun BackupTaskResult.toMessageRes(): Int = when (result) {
+        BackupResult.Success -> when (task) {
+            BackupTask.Export -> R.string.msg_export_success
+            BackupTask.Import -> R.string.msg_import_success
+        }
+
+        BackupResult.Failed -> when (task) {
+            BackupTask.Export -> R.string.msg_export_failed
+            BackupTask.Import -> R.string.msg_import_failed
+        }
+
+        BackupResult.InvalidFile -> R.string.msg_import_invalid_file
+        BackupResult.AlreadyRunning -> R.string.msg_backup_already_running
     }
 }

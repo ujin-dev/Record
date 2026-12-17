@@ -1,5 +1,6 @@
 package com.yujin.record.domain.usecase
 
+import com.yujin.record.domain.model.BackupInProgressException
 import com.yujin.record.domain.model.InvalidBackupException
 import com.yujin.record.domain.repository.BackupRepository
 import kotlinx.coroutines.CancellationException
@@ -13,6 +14,8 @@ class ImportBackupUseCase @Inject constructor(
         BackupResult.Success
     } catch (e: CancellationException) {
         throw e
+    } catch (e: BackupInProgressException) {
+        BackupResult.AlreadyRunning
     } catch (e: InvalidBackupException) {
         BackupResult.InvalidFile
     } catch (e: Exception) {

@@ -1,6 +1,16 @@
 package com.yujin.record.domain.repository
 
+import com.yujin.record.domain.model.BackupState
+import kotlinx.coroutines.flow.StateFlow
+
 interface BackupRepository {
+    /**
+     * 진행 중인 백업 작업. 작업은 한 번에 하나만 실행되고,
+     * 이미 진행 중이면 [exportTo] / [importFrom]이
+     * [com.yujin.record.domain.model.BackupInProgressException]을 던진다.
+     */
+    val backupState: StateFlow<BackupState>
+
     /**
      * 모든 리뷰와 이미지를 [destinationUri]에 백업 파일로 쓴다.
      */

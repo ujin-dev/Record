@@ -12,13 +12,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 fun TopAppBarIconButton(
     imageVector: ImageVector,
     contentDescription: String?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
+    val containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
+    val contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+
     FilledIconButton(
         onClick = onClick,
+        enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = containerColor,
+            disabledContentColor = contentColor.copy(alpha = 0.38f),
         ),
         shape = CircleShape,
     ) {

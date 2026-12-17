@@ -1,6 +1,7 @@
 package com.yujin.record.presentation.calendar
 
 import android.net.Uri
+import com.yujin.record.domain.model.BackupState
 import com.yujin.record.domain.model.Review
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -9,6 +10,7 @@ data class CalendarUiState(
     val selectedDate: LocalDate,
     val calendarState: CalendarContentUiState,
     val monthlyReviews: List<Review> = emptyList(),
+    val backupState: BackupState = BackupState.Idle,
 )
 
 data class CalendarContentUiState(

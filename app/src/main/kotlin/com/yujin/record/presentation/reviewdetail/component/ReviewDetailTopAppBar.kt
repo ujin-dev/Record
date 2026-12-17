@@ -21,6 +21,7 @@ fun ReviewDetailTopAppBar(
     editClick: () -> Unit,
     deleteClick: () -> Unit,
     showActions: Boolean,
+    actionsEnabled: Boolean,
 ) {
     TopAppBar(
         title = {},
@@ -41,13 +42,15 @@ fun ReviewDetailTopAppBar(
                 TopAppBarIconButton(
                     imageVector = Icons.Default.Edit,
                     contentDescription = stringResource(R.string.content_desc_edit),
-                    onClick = editClick
+                    onClick = editClick,
+                    enabled = actionsEnabled,
                 )
 
                 TopAppBarIconButton(
                     imageVector = Icons.Default.Delete,
                     contentDescription = stringResource(R.string.content_desc_delete),
-                    onClick = deleteClick
+                    onClick = deleteClick,
+                    enabled = actionsEnabled,
                 )
             }
         },

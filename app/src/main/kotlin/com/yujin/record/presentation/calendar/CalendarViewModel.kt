@@ -3,8 +3,10 @@ package com.yujin.record.presentation.calendar
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yujin.record.domain.model.BackupState
 import com.yujin.record.domain.model.Review
 import com.yujin.record.domain.repository.ReviewRepository
+import com.yujin.record.domain.usecase.BackupCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,6 +27,7 @@ import kotlin.time.Clock
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     private val reviewRepository: ReviewRepository,
+    private val backupCoordinator: BackupCoordinator,
 ) : ViewModel() {
     private var today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
@@ -50,6 +53,11 @@ class CalendarViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             monthlyReviews.collect(::updateMonthlyReviews)
+        }
+        viewModelScope.launch {
+            backupCoordinator.state.collect { backupState ->
+                _uiState.update { it.copy(backupState = backupState) }
+            }
         }
     }
 
@@ -115,6 +123,8 @@ class CalendarViewModel @Inject constructor(
     }
 
     private fun onCreateReviewClick() {
+        // 백업 작업 중에는 리뷰를 쓸 수 없으므로 작성 화면으로 가지 않는다.
+        if (backupCoordinator.state.value != BackupState.Idle) return
         viewModelScope.launch {
             _uiEvent.emit(
                 CalendarUiEvent.NavigateToCreate(

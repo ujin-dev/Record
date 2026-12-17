@@ -1,6 +1,7 @@
 package com.yujin.record.domain.usecase
 
 import com.google.common.truth.Truth.assertThat
+import com.yujin.record.domain.model.BackupInProgressException
 import com.yujin.record.domain.model.InvalidBackupException
 import com.yujin.record.fake.FakeBackupRepository
 import kotlinx.coroutines.CancellationException
@@ -28,6 +29,15 @@ class ImportBackupUseCaseTest {
         val result = importBackup("content://backup.zip")
 
         assertThat(result).isEqualTo(BackupResult.InvalidFile)
+    }
+
+    @Test
+    fun `다른 백업 작업이 진행 중이면 AlreadyRunning을 돌려준다`() = runTest {
+        repository.error = BackupInProgressException()
+
+        val result = importBackup("content://backup.zip")
+
+        assertThat(result).isEqualTo(BackupResult.AlreadyRunning)
     }
 
     @Test

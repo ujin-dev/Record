@@ -33,9 +33,11 @@ fun ReviewDetailRoute(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val actionsEnabled by viewModel.actionsEnabled.collectAsStateWithLifecycle()
 
     ReviewDetailScreen(
         uiState = uiState,
+        actionsEnabled = actionsEnabled,
         onAction = viewModel::onAction,
         snackbarHostState = snackbarHostState
     )

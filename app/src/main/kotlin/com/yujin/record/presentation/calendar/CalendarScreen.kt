@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.trace
 import com.yujin.record.R
+import com.yujin.record.domain.model.BackupState
 import com.yujin.record.presentation.calendar.component.CalendarPager
 import com.yujin.record.presentation.calendar.component.EmptyReviewRow
 import com.yujin.record.presentation.calendar.component.ReviewItemView
@@ -145,6 +146,7 @@ fun CalendarScreen(
         ) {
             Button(
                 onClick = { onAction(CalendarUiAction.CreateReviewClicked) },
+                enabled = uiState.backupState == BackupState.Idle,
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
@@ -154,10 +156,15 @@ fun CalendarScreen(
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.btn_create_review_for_date,
-                        uiState.selectedDate.toDisplayString()
-                    ),
+                    text = when (uiState.backupState) {
+                        BackupState.Idle -> stringResource(
+                            R.string.btn_create_review_for_date,
+                            uiState.selectedDate.toDisplayString()
+                        )
+
+                        BackupState.Importing -> stringResource(R.string.btn_review_importing)
+                        BackupState.Exporting -> stringResource(R.string.btn_review_exporting)
+                    },
                     style = MaterialTheme.typography.titleMedium
                 )
             }

@@ -80,9 +80,12 @@
     <string name="msg_import_success">데이터를 가져왔습니다.</string>
     <string name="msg_import_failed">데이터 가져오기에 실패했습니다.</string>
     <string name="msg_import_invalid_file">올바른 백업 파일이 아닙니다.</string>
+    <string name="msg_backup_already_running">이미 백업 작업이 진행 중입니다.</string>
 
     <string name="bottomsheet_label_empty_review">이 달의 리뷰를 작성해 보세요.</string>
     <string name="btn_create_review_for_date">%1$s 리뷰 작성</string>
+    <string name="btn_review_importing">리뷰 가져오는 중</string>
+    <string name="btn_review_exporting">리뷰 내보내는 중</string>
 
     <string name="content_desc_empty_review_icon">빈 리뷰</string>
     <string name="content_desc_thumbnail">썸네일</string>

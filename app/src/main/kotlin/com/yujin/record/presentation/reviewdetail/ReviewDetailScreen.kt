@@ -18,6 +18,7 @@ import com.yujin.record.ui.theme.Dimens
 @Composable
 fun ReviewDetailScreen(
     uiState: ReviewDetailScreenState,
+    actionsEnabled: Boolean,
     onAction: (ReviewDetailUiAction) -> Unit,
     snackbarHostState: SnackbarHostState,
 ) = trace("ReviewDetailScreen") {
@@ -28,6 +29,7 @@ fun ReviewDetailScreen(
                 editClick = { onAction(ReviewDetailUiAction.EditClicked) },
                 deleteClick = { onAction(ReviewDetailUiAction.DeleteClicked) },
                 showActions = uiState is ReviewDetailScreenState.Success,
+                actionsEnabled = actionsEnabled,
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }

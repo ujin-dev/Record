@@ -9,11 +9,13 @@ import com.yujin.record.data.database.dao.ImageDao
 import com.yujin.record.data.database.dao.ReviewDao
 import com.yujin.record.data.database.model.ImageEntity
 import com.yujin.record.data.storage.ImageStorage
+import com.yujin.record.domain.model.BackupState
 import com.yujin.record.domain.model.InvalidBackupException
 import com.yujin.record.domain.repository.BackupRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -33,9 +35,18 @@ class BackupRepositoryImpl @Inject constructor(
     private val reviewDao: ReviewDao,
     private val imageDao: ImageDao,
     private val imageStorage: ImageStorage,
+    private val backupLock: BackupLock,
 ) : BackupRepository {
 
-    override suspend fun exportTo(destinationUri: String): Unit = withContext(Dispatchers.IO) {
+    override val backupState: StateFlow<BackupState> = backupLock.state
+
+    override suspend fun exportTo(destinationUri: String): Unit =
+        backupLock.runBackup(BackupState.Exporting) { writeBackup(destinationUri) }
+
+    override suspend fun importFrom(sourceUri: String): Unit =
+        backupLock.runBackup(BackupState.Importing) { restoreBackup(sourceUri) }
+
+    private suspend fun writeBackup(destinationUri: String): Unit = withContext(Dispatchers.IO) {
         // 디스크에 파일이 없는 이미지는 백업에서 뺀다. 가져올 때 누락 이미지로 실패하지 않도록.
         val reviews = reviewDao.getAll().map { item ->
             item.copy(images = item.images.filter { it.fileExists() })
@@ -62,7 +73,7 @@ class BackupRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun importFrom(sourceUri: String): Unit = withContext(Dispatchers.IO) {
+    private suspend fun restoreBackup(sourceUri: String): Unit = withContext(Dispatchers.IO) {
         val stagingDir = imageStorage.createStagingDirectory()
         try {
             val backup = readBackup(sourceUri.toUri(), stagingDir)
