@@ -98,6 +98,8 @@ node_modules/
 # AI Agent
 *.md
 !README.md
+!doc/
+!doc/**
 
 # Documentation
 docs/
